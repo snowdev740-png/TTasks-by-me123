@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>My Task Workspace</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f4ff;
+  --surface:#ffffffcc;
+  --surface2:#f3ecff;
+  --border:#e6ddff;
+  --border2:#d7c8ff;
+  --text:#1a1428;
+  --text-strong:#0d0a1a;
+  --muted:#4a4268;
+  --hint:#7a70a0;
+  --blue:#4a90e2;
+  --blue-bg:rgba(74,144,226,0.12);
+  --amber:#d4900a;
+  --amber-bg:rgba(212,144,10,0.12);
+  --green:#1a8a4a;
+  --green-bg:rgba(26,138,74,0.12);
+  --red:#c0392b;
+  --red-bg:rgba(192,57,43,0.12);
+  --purple:#7b4fb5;
+  --radius:18px;
+  --radius-sm:12px;
+}
+body{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  background:linear-gradient(135deg,#ffeef8 0%,#f4f0ff 40%,#eef9ff 100%);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden
+}
+.bg-glow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.g1{position:absolute;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(255,183,213,0.30) 0%,transparent 65%);top:-250px;left:-150px}
+.g2{position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(201,167,255,0.28) 0%,transparent 65%);bottom:-200px;right:-150px}
+.g3{position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(159,220,255,0.22) 0%,transparent 65%);top:40%;left:40%}
+
+.app{max-width:1080px;margin:0 auto;padding:36px 24px;position:relative;z-index:1}
+
+.header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:32px;gap:16px;flex-wrap:wrap}
+.header-left h1{font-size:32px;font-weight:800;letter-spacing:-1.5px;background:linear-gradient(135deg,#c0186a 0%,#7b4fb5 50%,#2a78c0 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header-left p{font-size:13px;color:var(--muted);font-weight:700;margin-top:5px}
+.clock-badge{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:9px 16px;font-size:13px;font-family:'JetBrains Mono',monospace;font-weight:700;color:#2a78c0;letter-spacing:.03em;white-space:nowrap;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(180,160,255,0.12)}
+
+/* ── MOOD BANNER ── */
+.mood-banner{
+  display:flex;align-items:center;gap:16px;
+  background:var(--surface);border:2px solid var(--border2);border-radius:var(--radius);
+  padding:16px 22px;margin-bottom:20px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 10px 30px rgba(180,160,255,0.15);
+  transition:border-color .4s,background .4s;
+}
+.mood-emoji{font-size:44px;line-height:1;transition:all .4s cubic-bezier(.34,1.56,.64,1);filter:drop-shadow(0 4px 10px rgba(0,0,0,0.15))}
+.mood-text{flex:1}
+.mood-title{font-size:16px;font-weight:800;color:var(--text-strong);margin-bottom:2px}
+.mood-sub{font-size:12px;font-weight:700;color:var(--muted)}
+.mood-pct{font-size:36px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--text-strong);letter-spacing:-2px}
+.mood-bar-wrap{flex:1;background:var(--border);border-radius:4px;height:8px;overflow:hidden;min-width:120px}
+.mood-bar-fill{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.4,0,.2,1),background .4s}
+
+/* mood states */
+.mood-0{border-color:#e8b4b8}
+.mood-25{border-color:#f0c060}
+.mood-50{border-color:#a0c8e8}
+.mood-75{border-color:#7be0a0;background:rgba(123,224,160,0.08)}
+.mood-100{border-color:#4fd18a;background:rgba(79,209,138,0.12);animation:celebrateBorder 2s ease-in-out infinite alternate}
+@keyframes celebrateBorder{0%{border-color:#4fd18a}50%{border-color:#f7b84f}100%{border-color:#7db7ff}}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 16px;position:relative;overflow:hidden;transition:border-color .25s,transform .2s;cursor:default;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(180,160,255,0.12)}
+.stat:hover{transform:translateY(-2px)}
+.stat.s-blue:hover{border-color:var(--blue)}.stat.s-amber:hover{border-color:var(--amber)}.stat.s-green:hover{border-color:var(--green)}.stat.s-red:hover{border-color:var(--red)}
+.stat-num{font-size:34px;font-weight:800;font-family:'JetBrains Mono',monospace;letter-spacing:-2px;line-height:1}
+.stat-label{font-size:11px;font-weight:800;color:var(--muted);margin-top:5px;text-transform:uppercase;letter-spacing:.09em}
+.s-blue .stat-num{color:#1a5fa0}.s-amber .stat-num{color:#a06010}.s-green .stat-num{color:#0d6e3a}.s-red .stat-num{color:#8b1a14}
+.prog-bar{height:4px;background:var(--border);border-radius:2px;margin-top:12px;overflow:hidden}
+.prog-fill{height:100%;border-radius:2px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.s-blue .prog-fill{background:#1a5fa0}.s-green .prog-fill{background:#0d6e3a}
+
+.toolbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.search-wrap{position:relative;flex:1;min-width:200px}
+.search-wrap input{width:100%;padding:10px 14px 10px 40px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;background:var(--surface);color:var(--text-strong);outline:none;transition:border-color .2s}
+.search-wrap input:focus{border-color:var(--blue)}
+.search-wrap input::placeholder{color:var(--hint);font-weight:600}
+.s-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:16px;pointer-events:none}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.pill{padding:7px 15px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all .2s;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;white-space:nowrap}
+.pill:hover{border-color:var(--border2);color:var(--text-strong)}
+.pill.active{background:linear-gradient(135deg,#e0558a,#9b6fd6,#4a90d9);border-color:transparent;color:#fff;box-shadow:0 8px 20px rgba(155,111,214,0.35)}
+
+.add-form{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.add-form input[type=text]{flex:1;min-width:180px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text-strong);outline:none;transition:border-color .2s}
+.add-form input[type=text]:focus{border-color:var(--blue)}
+.add-form input[type=text]::placeholder{color:var(--hint);font-weight:600}
+.add-form select,.add-form input[type=datetime-local]{padding:10px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text-strong);outline:none;cursor:pointer;transition:border-color .2s}
+.add-form select:focus,.add-form input[type=datetime-local]:focus{border-color:var(--blue)}
+.dur-wrap{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.dur-wrap input[type=number]{width:62px;padding:10px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text-strong);outline:none;transition:border-color .2s}
+.dur-wrap input[type=number]:focus{border-color:var(--blue)}
+
+.btn-add{padding:10px 22px;border-radius:var(--radius-sm);border:none;background:linear-gradient(135deg,#e0558a,#9b6fd6,#4a90d9);color:#fff;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;cursor:pointer;white-space:nowrap;transition:opacity .2s,transform .15s;box-shadow:0 10px 24px rgba(155,111,214,0.3)}
+.btn-add:hover{opacity:.9;transform:translateY(-1px)}
+.btn-add:active{transform:scale(0.98)}
+
+.btn-clone-all{padding:10px 18px;border-radius:var(--radius-sm);border:1.5px solid var(--border2);background:var(--surface);color:var(--text-strong);font-size:12px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:8px}
+.btn-clone-all:hover{background:var(--blue-bg);border-color:var(--blue);color:#1a5fa0}
+
+/* ── PDF REPORT BUTTON ── */
+.btn-report{padding:10px 18px;border-radius:var(--radius-sm);border:1.5px solid #0d6e3a;background:var(--surface);color:#0d6e3a;font-size:12px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.btn-report:hover{background:var(--green-bg);color:#0a5530;border-color:#0a5530}
+.btn-report:active{transform:scale(0.97)}
+
+.task-table{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.task-head{display:grid;grid-template-columns:32px 1fr 130px 90px 200px 155px 34px 34px;gap:8px;padding:11px 16px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-strong);text-transform:uppercase;letter-spacing:.08em}
+.task-row{display:grid;grid-template-columns:32px 1fr 130px 90px 200px 155px 34px 34px;gap:8px;padding:13px 16px;border-bottom:1px solid var(--border);align-items:center;transition:background .15s;position:relative}
+.task-row:last-child{border-bottom:none}
+.task-row:hover{background:rgba(255,255,255,0.65)}
+.task-row.is-done{opacity:.7}
+.task-row.is-done .task-name{text-decoration:line-through;color:var(--muted)}
+.task-row.flash-green{animation:rowFlash .7s ease forwards}
+@keyframes rowFlash{0%{background:rgba(143,227,176,0.45)}50%{background:rgba(255,255,255,0.55)}100%{background:transparent}}
+.task-row.flash-blue{animation:rowFlashBlue .7s ease forwards}
+@keyframes rowFlashBlue{0%{background:rgba(125,183,255,0.35)}50%{background:rgba(255,255,255,0.55)}100%{background:transparent}}
+
+.cb{width:22px;height:22px;border:2px solid var(--border2);border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;font-size:13px;font-weight:800;color:transparent}
+.cb:hover{border-color:#0d6e3a;box-shadow:0 0 10px rgba(13,110,58,0.25)}
+.cb.done{background:#0d6e3a;border-color:#0d6e3a;color:#fff;animation:cbPop .35s cubic-bezier(.34,1.56,.64,1)}
+@keyframes cbPop{0%{transform:scale(0.4) rotate(-10deg)}100%{transform:scale(1) rotate(0deg)}}
+
+.task-name{font-size:13px;font-weight:700;color:var(--text-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.status-sel{padding:5px 9px;border:1.5px solid var(--border);border-radius:20px;font-size:11px;font-family:'Plus Jakarta Sans',sans-serif;background:var(--surface2);color:var(--text-strong);cursor:pointer;outline:none;font-weight:700;max-width:125px;transition:border-color .2s}
+.status-sel:focus{border-color:var(--blue)}
+
+.pri{font-size:11px;font-weight:800;display:flex;align-items:center;gap:5px}
+.pri-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.pri.high{color:#8b1a14}.pri.med{color:#a06010}.pri.low{color:#0d6e3a}
+.high .pri-dot{background:#c0392b;box-shadow:0 0 6px rgba(192,57,43,0.6)}
+.med .pri-dot{background:#d4900a;box-shadow:0 0 6px rgba(212,144,10,0.6)}
+.low .pri-dot{background:#1a8a4a;box-shadow:0 0 6px rgba(26,138,74,0.6)}
+
+/* ── TIMELINE: FROM → TO ── */
+.timeline-cell{font-size:11px;font-family:'JetBrains Mono',monospace;line-height:1.6;color:var(--text-strong);font-weight:700}
+.timeline-cell.over .tl-from{color:#c0392b;font-weight:800}
+.tl-times{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}
+.tl-from{font-weight:800;color:#1a1428}
+.tl-to{font-weight:800;color:#1a1428}
+.tl-arrow{color:#7b4fb5;font-size:12px;font-weight:800}
+.tl-date{font-size:10px;color:var(--muted);margin-top:2px;font-weight:700}
+.tl-dur{font-size:10px;color:#4a4268;font-weight:700;margin-top:1px}
+
+.comp-cell{font-size:11px;font-family:'JetBrains Mono',monospace;line-height:1.5;color:var(--muted);font-weight:700}
+.comp-cell.has-val{color:#0d6e3a;font-weight:800}
+
+.del{background:none;border:none;color:var(--hint);cursor:pointer;font-size:16px;padding:3px 5px;border-radius:4px;transition:color .15s,background .15s}
+.del:hover{color:#c0392b;background:var(--red-bg)}
+
+.clone-btn{background:none;border:none;color:var(--hint);cursor:pointer;font-size:15px;padding:3px 5px;border-radius:4px;transition:color .15s,background .15s;position:relative}
+.clone-btn:hover{color:#1a5fa0;background:var(--blue-bg)}
+.clone-btn[title]:hover::after{content:attr(title);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1a1428;color:#fff;font-size:10px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;padding:4px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;z-index:100}
+
+.empty{text-align:center;padding:52px 20px;color:var(--muted);font-size:14px;font-weight:700}
+.empty span{font-size:44px;display:block;margin-bottom:12px}
+
+#confetti-canvas{position:fixed;inset:0;pointer-events:none;z-index:9999}
+
+.clone-toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(60px);background:linear-gradient(135deg,#9b6fd6,#4a90d9);color:#fff;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;padding:10px 22px;border-radius:30px;box-shadow:0 10px 30px rgba(125,100,255,0.3);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:9998;white-space:nowrap}
+.clone-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── REPORT MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(10,8,20,0.6);z-index:10000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(6px)}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:#fff;border-radius:24px;padding:32px;max-width:480px;width:90%;box-shadow:0 30px 80px rgba(10,8,20,0.3);transform:translateY(20px) scale(0.97);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.modal-overlay.open .modal{transform:translateY(0) scale(1)}
+.modal h2{font-size:22px;font-weight:800;color:var(--text-strong);margin-bottom:6px}
+.modal p{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:24px}
+.modal-opts{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+.modal-opt{padding:14px 18px;border:2px solid var(--border);border-radius:14px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:12px;font-weight:700;font-size:14px;color:var(--text-strong);background:transparent}
+.modal-opt:hover{border-color:var(--purple);background:rgba(123,79,181,0.06);color:var(--purple)}
+.modal-opt .opt-icon{font-size:22px}
+.modal-opt .opt-desc{font-size:11px;font-weight:700;color:var(--muted);margin-top:2px}
+.modal-cancel{width:100%;padding:12px;border:1.5px solid var(--border);border-radius:12px;background:transparent;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:13px;color:var(--muted);cursor:pointer;transition:all .2s}
+.modal-cancel:hover{color:var(--text-strong);border-color:var(--border2)}
+
+/* ── TASK DETAIL MODAL ── */
+.detail-overlay{position:fixed;inset:0;background:rgba(10,8,20,0.55);z-index:10001;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(8px)}
+.detail-overlay.open{opacity:1;pointer-events:all}
+.detail-modal{background:#fff;border-radius:24px;padding:0;max-width:520px;width:93%;box-shadow:0 30px 80px rgba(10,8,20,0.28);transform:translateY(24px) scale(0.97);transition:transform .3s cubic-bezier(.34,1.56,.64,1);max-height:90vh;overflow-y:auto;display:flex;flex-direction:column}
+.detail-overlay.open .detail-modal{transform:translateY(0) scale(1)}
+
+.detail-header{padding:24px 24px 0;border-bottom:1.5px solid #ede8ff;padding-bottom:18px;position:sticky;top:0;background:#fff;z-index:2;border-radius:24px 24px 0 0}
+.detail-header-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.detail-icon{font-size:28px;flex-shrink:0;margin-top:2px}
+.detail-title-wrap{flex:1}
+.detail-task-name{font-size:18px;font-weight:800;color:#0d0a1a;line-height:1.3;word-break:break-word;cursor:pointer;border:2px solid transparent;border-radius:8px;padding:2px 6px;margin:-2px -6px;transition:border-color .2s,background .2s}
+.detail-task-name:hover{border-color:#d7c8ff;background:#f9f6ff}
+.detail-task-name-input{font-size:18px;font-weight:800;color:#0d0a1a;width:100%;border:2px solid #7b4fb5;border-radius:8px;padding:4px 8px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;background:#f9f6ff;display:none}
+.detail-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.detail-badge{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:800;border:1.5px solid}
+.badge-blue{color:#1a5fa0;border-color:#b0d0f7;background:#eef5ff}
+.badge-green{color:#0d6e3a;border-color:#a0d8b8;background:#eefff5}
+.badge-amber{color:#a06010;border-color:#f0d090;background:#fff8e8}
+.badge-red{color:#8b1a14;border-color:#f0b0a8;background:#fff0ee}
+.badge-purple{color:#5a2fa0;border-color:#c8b0f0;background:#f5f0ff}
+
+.detail-body{padding:20px 24px;display:flex;flex-direction:column;gap:18px}
+
+.detail-section-label{font-size:10px;font-weight:800;color:#7a70a0;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+
+.detail-notes{width:100%;min-height:80px;padding:10px 12px;border:1.5px solid #e6ddff;border-radius:12px;font-size:13px;font-weight:600;font-family:'Plus Jakarta Sans',sans-serif;color:#1a1428;background:#faf8ff;resize:vertical;outline:none;transition:border-color .2s;line-height:1.6}
+.detail-notes:focus{border-color:#7b4fb5}
+.detail-notes::placeholder{color:#b0a7c7;font-weight:600}
+
+.subtask-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.subtask-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1.5px solid #e6ddff;border-radius:10px;background:#faf8ff;transition:background .15s}
+.subtask-item:hover{background:#f3ecff}
+.subtask-cb{width:18px;height:18px;border:2px solid #c8b0f0;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:800;color:transparent;transition:all .2s}
+.subtask-cb:hover{border-color:#7b4fb5}
+.subtask-cb.done{background:#0d6e3a;border-color:#0d6e3a;color:#fff}
+.subtask-text{flex:1;font-size:13px;font-weight:700;color:#1a1428;outline:none;border:none;background:transparent;font-family:'Plus Jakarta Sans',sans-serif;cursor:text}
+.subtask-text.done-text{text-decoration:line-through;color:#7a70a0}
+.subtask-del{background:none;border:none;color:#b0a7c7;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px;transition:color .15s}
+.subtask-del:hover{color:#c0392b}
+
+.subtask-add-row{display:flex;gap:8px}
+.subtask-add-input{flex:1;padding:8px 12px;border:1.5px solid #e6ddff;border-radius:10px;font-size:13px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;color:#1a1428;background:#faf8ff;outline:none;transition:border-color .2s}
+.subtask-add-input:focus{border-color:#7b4fb5}
+.subtask-add-input::placeholder{color:#b0a7c7;font-weight:600}
+.btn-subtask-add{padding:8px 16px;border-radius:10px;border:none;background:linear-gradient(135deg,#9b6fd6,#4a90d9);color:#fff;font-size:12px;font-weight:800;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;white-space:nowrap;transition:opacity .2s}
+.btn-subtask-add:hover{opacity:.85}
+
+.detail-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.detail-info-item{background:#faf8ff;border:1.5px solid #e6ddff;border-radius:10px;padding:10px 14px}
+.detail-info-key{font-size:10px;font-weight:800;color:#7a70a0;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.detail-info-val{font-size:13px;font-weight:800;color:#1a1428;font-family:'JetBrains Mono',monospace}
+
+.detail-footer{padding:16px 24px;border-top:1.5px solid #ede8ff;display:flex;gap:10px;justify-content:flex-end;background:#fff;border-radius:0 0 24px 24px;position:sticky;bottom:0}
+.btn-detail-save{padding:10px 24px;border-radius:12px;border:none;background:linear-gradient(135deg,#9b6fd6,#4a90d9);color:#fff;font-size:13px;font-weight:800;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:opacity .2s}
+.btn-detail-save:hover{opacity:.88}
+.btn-detail-close{padding:10px 18px;border-radius:12px;border:1.5px solid #d7c8ff;background:transparent;color:#4a4268;font-size:13px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:all .2s}
+.btn-detail-close:hover{background:#f3ecff;color:#1a1428}
+
+.task-name-clickable{cursor:pointer;transition:color .15s}
+.task-name-clickable:hover{color:#7b4fb5;text-decoration:underline;text-underline-offset:3px}
+
+@media(max-width:720px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .task-head,.task-row{grid-template-columns:32px 1fr 110px 34px 34px}
+  .task-head span:nth-child(3),.task-head span:nth-child(4),.task-head span:nth-child(5),.task-head span:nth-child(6),
+  .task-row .status-sel,.task-row .pri,.task-row .timeline-cell,.task-row .comp-cell{display:none}
+  .detail-info-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="bg-glow"><div class="g1"></div><div class="g2"></div><div class="g3"></div></div>
+<canvas id="confetti-canvas"></canvas>
+<div class="clone-toast" id="clone-toast">📋 Tasks cloned for tomorrow!</div>
+
+<!-- REPORT MODAL -->
+<div class="modal-overlay" id="report-modal">
+  <div class="modal">
+    <h2>📊 Monthly Report</h2>
+    <p>Download your task progress for this month</p>
+    <div class="modal-opts">
+      <div class="modal-opt" onclick="downloadReport('pdf')">
+        <span class="opt-icon">📄</span>
+        <div>
+          <div>Download as PDF</div>
+          <div class="opt-desc">A formatted report with charts and stats</div>
+        </div>
+      </div>
+      <div class="modal-opt" onclick="downloadReport('csv')">
+        <span class="opt-icon">📊</span>
+        <div>
+          <div>Download as CSV</div>
+          <div class="opt-desc">Spreadsheet-ready data for all tasks</div>
+        </div>
+      </div>
+      <div class="modal-opt" onclick="downloadReport('txt')">
+        <span class="opt-icon">📝</span>
+        <div>
+          <div>Download as Text</div>
+          <div class="opt-desc">Plain text summary you can copy anywhere</div>
+        </div>
+      </div>
+    </div>
+    <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- TASK DETAIL MODAL -->
+<div class="detail-overlay" id="detail-overlay" onclick="handleDetailOverlayClick(event)">
+  <div class="detail-modal" id="detail-modal">
+    <div class="detail-header">
+      <div class="detail-header-top">
+        <div class="detail-icon" id="detail-icon">📋</div>
+        <div class="detail-title-wrap">
+          <div class="detail-task-name" id="detail-task-name" onclick="editDetailName()" title="Click to edit name"></div>
+          <input class="detail-task-name-input" id="detail-task-name-input" type="text" onblur="saveDetailName()" onkeydown="if(event.key==='Enter')saveDetailName()"/>
+        </div>
+      </div>
+      <div class="detail-meta" id="detail-meta"></div>
+    </div>
+    <div class="detail-body">
+      <div>
+        <div class="detail-section-label">Timeline</div>
+        <div class="detail-info-grid" id="detail-info-grid"></div>
+      </div>
+      <div>
+        <div class="detail-section-label">Notes</div>
+        <textarea class="detail-notes" id="detail-notes" placeholder="Add notes, reminders, or anything about this task…"></textarea>
+      </div>
+      <div>
+        <div class="detail-section-label">Subtasks</div>
+        <div class="subtask-list" id="subtask-list"></div>
+        <div class="subtask-add-row">
+          <input class="subtask-add-input" id="subtask-input" type="text" placeholder="Add a subtask…" onkeydown="if(event.key==='Enter')addSubtask()"/>
+          <button class="btn-subtask-add" onclick="addSubtask()">+ Add</button>
+        </div>
+      </div>
+    </div>
+    <div class="detail-footer">
+      <button class="btn-detail-close" onclick="closeDetail()">Close</button>
+      <button class="btn-detail-save" onclick="saveDetail()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <div class="header">
+    <div class="header-left">
+      <h1>My Task Workspace</h1>
+      <p id="subtitle">Weekly wellness, study &amp; self-care planner with voice task entry</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="btn-report" onclick="openModal()">📊 Monthly Report</button>
+      <div class="clock-badge" id="clock"></div>
+    </div>
+  </div>
+
+  <!-- MOOD BANNER -->
+  <div class="mood-banner" id="mood-banner">
+    <div class="mood-emoji" id="mood-emoji">😐</div>
+    <div class="mood-text">
+      <div class="mood-title" id="mood-title">Keep going!</div>
+      <div class="mood-sub" id="mood-sub">Complete more tasks to level up your mood</div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:100px">
+      <div class="mood-pct" id="mood-pct">0%</div>
+      <div class="mood-bar-wrap"><div class="mood-bar-fill" id="mood-bar" style="width:0%;background:#d4900a"></div></div>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="s-icon">&#128269;</span>
+      <input type="text" id="search" placeholder="Search tasks..."/>
+    </div>
+    <div class="filters">
+      <span class="pill active" data-f="all">All</span>
+      <span class="pill" data-f="To do">To do</span>
+      <span class="pill" data-f="In progress">In progress</span>
+      <span class="pill" data-f="Done">Done</span>
+      <span class="pill" data-f="Blocked">Blocked</span>
+    </div>
+    <button class="btn-clone-all" onclick="cloneAllForTomorrow()" title="Clone all current tasks for tomorrow">
+        <span>📋</span> Clone All for Tomorrow
+    </button>
+  </div>
+
+  <div class="add-form">
+    <input type="text" id="new-title" placeholder="What needs to be done?"/>
+    <select id="new-pri">
+      <option value="High">🔴 High</option>
+      <option value="Medium" selected>🟡 Medium</option>
+      <option value="Low">🟢 Low</option>
+    </select>
+    <input type="datetime-local" id="new-due" title="Start time"/>
+    <div class="dur-wrap">
+      <input type="number" id="new-dur" min="5" max="480" value="30" title="Duration in minutes"/>
+      <span>min</span>
+    </div>
+    <button class="btn-add" onclick="addTask()">+ Add task</button>
+    <button class="btn-add" type="button" onclick="startVoiceInput()">🎤 Voice Task</button>
+  </div>
+
+  <div class="task-table">
+    <div class="task-head">
+      <span></span>
+      <span>Task</span>
+      <span>Status</span>
+      <span>Priority</span>
+      <span>Timeline</span>
+      <span>Completed at</span>
+      <span title="Clone for tomorrow">📋</span>
+      <span></span>
+    </div>
+    <div id="task-body"></div>
+  </div>
+</div>
+
+<script>
+var KEY='vibrant_tasks_v4';
+var tasks=[];
+var nextId=1;
+var activeFilter='all';
+var searchQ='';
+
+/* ── MOOD CONFIG ── */
+var MOODS=[
+  {min:0,   max:10,  emoji:'😭', title:'Off to a slow start…',      sub:'Every big journey begins with a single task!',            cls:'mood-0',  bar:'#e05060'},
+  {min:10,  max:25,  emoji:'😢', title:'Just getting warmed up',     sub:'You\'ve got this — keep chipping away!',                  cls:'mood-0',  bar:'#e07060'},
+  {min:25,  max:40,  emoji:'😟', title:'Making some progress',       sub:'A quarter done — momentum is building!',                  cls:'mood-25', bar:'#d4900a'},
+  {min:40,  max:55,  emoji:'😐', title:'Halfway there!',             sub:'Solid work — push through the middle stretch.',           cls:'mood-25', bar:'#d4a830'},
+  {min:55,  max:70,  emoji:'🙂', title:'More than halfway done!',    sub:'Great consistency — you\'re on a roll!',                  cls:'mood-50', bar:'#4a90d9'},
+  {min:70,  max:75,  emoji:'😊', title:'Almost at the magic number!','sub':'Just a few more to hit 75% — you\'re so close!',        cls:'mood-50', bar:'#2a9060'},
+  {min:75,  max:90,  emoji:'😄', title:'75%+ Complete — Great job!', sub:'Now we\'re talking! You\'re crushing it today 🎉',        cls:'mood-75', bar:'#1a8a4a'},
+  {min:90,  max:99,  emoji:'🤩', title:'Almost perfect!',            sub:'Incredible focus — one last push to finish strong!',      cls:'mood-75', bar:'#0d6e3a'},
+  {min:99,  max:101, emoji:'🥳', title:'100%! LEGENDARY!',           sub:'You completed EVERYTHING! Absolute rockstar! 🎊🎊🎊',    cls:'mood-100',bar:'#0a5530'},
+];
+
+function getMood(pct){
+  for(var i=MOODS.length-1;i>=0;i--){if(pct>=MOODS[i].min)return MOODS[i];}
+  return MOODS[0];
+}
+
+function updateMood(pct){
+  var m=getMood(pct);
+  var banner=document.getElementById('mood-banner');
+  var emoji=document.getElementById('mood-emoji');
+  var title=document.getElementById('mood-title');
+  var sub=document.getElementById('mood-sub');
+  var pctEl=document.getElementById('mood-pct');
+  var bar=document.getElementById('mood-bar');
+
+  // Remove all mood classes
+  banner.className='mood-banner';
+  banner.classList.add(m.cls);
+
+  // Animate emoji pop
+  emoji.style.transform='scale(1.4) rotate(-8deg)';
+  setTimeout(function(){emoji.style.transform='scale(1) rotate(0deg)';emoji.style.transition='transform .4s cubic-bezier(.34,1.56,.64,1)';},50);
+  emoji.textContent=m.emoji;
+  title.textContent=m.title;
+  sub.textContent=m.sub;
+  pctEl.textContent=pct+'%';
+  bar.style.width=pct+'%';
+  bar.style.background=m.bar;
+}
+
+function load(){
+  try{
+    var s=localStorage.getItem(KEY);
+    if(s){var d=JSON.parse(s);tasks=d.tasks||[];nextId=d.nextId||tasks.length+1;}
+    else{
+      var n=new Date();
+      function dt(days,h,m){var x=new Date(n);x.setDate(x.getDate()+days);x.setHours(h,m,0,0);return fmt16(x);}
+      function fmt16(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes());}
+
+tasks=[
+{id:1, title:'Morning Cleaning (10 mins)',        status:'To do',      priority:'Medium', due:dt(0,6,40),  duration:10,  done:false, completedAt:null},
+{id:2, title:'Morning Workout (45 mins)',          status:'To do',      priority:'High',   due:dt(0,7,0),   duration:45,  done:false, completedAt:null},
+{id:3, title:'Ice Face Massage',                   status:'To do',      priority:'Low',    due:dt(0,7,50),  duration:10,  done:false, completedAt:null},
+{id:4, title:'Drink Warm Water + Ghee',            status:'To do',      priority:'Low',    due:dt(0,8,0),   duration:5,   done:false, completedAt:null},
+{id:5, title:'Eat Soaked Dry Fruits',              status:'To do',      priority:'Medium', due:dt(0,8,10),  duration:10,  done:false, completedAt:null},
+{id:6, title:'Boil & Eat 2 Eggs',                 status:'To do',      priority:'Medium', due:dt(0,8,20),  duration:20,  done:false, completedAt:null},
+{id:7, title:'Daily Study Session',                status:'In progress',priority:'High',   due:dt(0,9,0),   duration:180, done:false, completedAt:null},
+{id:8, title:'Read Newspaper at Office',           status:'To do',      priority:'Low',    due:dt(0,13,0),  duration:30,  done:false, completedAt:null},
+{id:9, title:'Make Smoothie / Juice',              status:'To do',      priority:'Medium', due:dt(0,18,0),  duration:15,  done:false, completedAt:null},
+{id:10,title:'Read Story Book (15 mins)',          status:'To do',      priority:'Low',    due:dt(0,20,0),  duration:15,  done:false, completedAt:null},
+{id:11,title:'Savings / Investment Check',         status:'To do',      priority:'Low',    due:dt(0,20,30), duration:20,  done:false, completedAt:null},
+{id:12,title:'Soak Dry Fruits for Tomorrow',       status:'To do',      priority:'Medium', due:dt(0,21,0),  duration:5,   done:false, completedAt:null},
+{id:13,title:'Hair Massage with Lotion',           status:'To do',      priority:'Medium', due:dt(0,21,15), duration:20,  done:false, completedAt:null},
+{id:14,title:'Take Fish Oil Capsule',              status:'To do',      priority:'Low',    due:dt(0,22,0),  duration:5,   done:false, completedAt:null},
+{id:15,title:'Vegetable & Fruit Shopping (Weekly)',status:'To do',      priority:'High',   due:dt(6,10,0),  duration:90,  done:false, completedAt:null},
+{id:16,title:'Hair Wash + Head Bath (Thursday)',   status:'To do',      priority:'High',   due:dt(1,18,0),  duration:45,  done:false, completedAt:null},
+{id:17,title:'Hair Wash + Head Bath (Sunday)',     status:'To do',      priority:'High',   due:dt(3,16,0),  duration:45,  done:false, completedAt:null},
+{id:18,title:'Temple Visit After Head Bath',       status:'To do',      priority:'Medium', due:dt(3,18,0),  duration:60,  done:false, completedAt:null},
+{id:19,title:'Prepare Sprouts (Every 2 Days)',     status:'To do',      priority:'Medium', due:dt(2,20,45), duration:15,  done:false, completedAt:null},
+{id:20,title:'Fenugreek / Cumin Soak',             status:'To do',      priority:'Low',    due:dt(2,21,10), duration:5,   done:false, completedAt:null},
+{id:21,title:'Skin Care Mask',                     status:'To do',      priority:'Medium', due:dt(2,19,0),  duration:20,  done:false, completedAt:null},
+{id:22,title:'Exfoliation Routine',                status:'To do',      priority:'Medium', due:dt(6,19,30), duration:30,  done:false, completedAt:null}
+];
+nextId=23;save();
+    }
+  }catch(e){tasks=[];nextId=1;}
+}
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({tasks:tasks,nextId:nextId}));}catch(e){}}
+
+function p2(n){return String(n).padStart(2,'0');}
+
+function fmtDT(iso){
+  if(!iso)return'—';
+  var d=new Date(iso);
+  return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+'<br>'+p2(d.getHours())+':'+p2(d.getMinutes());
+}
+
+function fmtTime(iso){
+  if(!iso)return'—';
+  var d=new Date(iso);
+  return p2(d.getHours())+':'+p2(d.getMinutes());
+}
+
+function fmtDate(iso){
+  if(!iso)return'';
+  var d=new Date(iso);
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return p2(d.getDate())+' '+months[d.getMonth()];
+}
+
+function endISO(startISO, dur){
+  if(!startISO)return null;
+  var d=new Date(startISO);
+  d.setMinutes(d.getMinutes()+(parseInt(dur)||0));
+  return d.toISOString();
+}
+
+function isOver(iso,done){
+  if(!iso||done)return false;
+  return new Date(iso)<new Date();
+}
+
+function fmtDur(min){
+  if(!min||min<=0)return'';
+  var m=parseInt(min);
+  if(m<60)return m+'min';
+  var h=Math.floor(m/60),rm=m%60;
+  return h+'h'+(rm?rm+'m':'');
+}
+
+function renderStats(){
+  var total=tasks.length;
+  var prog=tasks.filter(function(t){return t.status==='In progress';}).length;
+  var done=tasks.filter(function(t){return t.status==='Done';}).length;
+  var blocked=tasks.filter(function(t){return t.status==='Blocked';}).length;
+  var pct=total>0?Math.round(done/total*100):0;
+  document.getElementById('stats').innerHTML=
+    '<div class="stat s-blue"><div class="stat-num">'+total+'</div><div class="stat-label">Total tasks</div><div class="prog-bar"><div class="prog-fill" style="width:100%"></div></div></div>'+
+    '<div class="stat s-amber"><div class="stat-num">'+prog+'</div><div class="stat-label">In progress</div></div>'+
+    '<div class="stat s-green"><div class="stat-num">'+done+'</div><div class="stat-label">Completed</div><div class="prog-bar"><div class="prog-fill" style="width:'+pct+'%"></div></div></div>'+
+    '<div class="stat s-red"><div class="stat-num">'+blocked+'</div><div class="stat-label">Blocked</div></div>';
+  var d2=tasks.filter(function(t){return t.done;}).length;
+  document.getElementById('subtitle').textContent=d2+' of '+total+' tasks completed · '+pct+'% done';
+  updateMood(pct);
+}
+
+function render(){
+  var f=tasks.filter(function(t){
+    return(activeFilter==='all'||t.status===activeFilter)&&(!searchQ||t.title.toLowerCase().includes(searchQ.toLowerCase()));
+  });
+  var b=document.getElementById('task-body');
+  if(!f.length){b.innerHTML='<div class="empty"><span>✨</span>No tasks here — all clear!</div>';renderStats();return;}
+  b.innerHTML=f.map(function(t){
+    var ov=isOver(t.due,t.done);
+    var pc=t.priority==='High'?'high':t.priority==='Medium'?'med':'low';
+    var dur=t.duration||30;
+    var eISO=endISO(t.due,dur);
+    var fromStr=t.due?fmtTime(t.due):'—';
+    var toStr=eISO?fmtTime(eISO):'—';
+    var dateStr=t.due?fmtDate(t.due):'';
+    var durStr=fmtDur(dur);
+    return'<div class="task-row'+(t.done?' is-done':'')+'" id="tr'+t.id+'">'+
+      '<div class="cb'+(t.done?' done':'')+'" onclick="toggleDone('+t.id+')">'+(t.done?'✓':'')+'</div>'+
+      '<span class="task-name task-name-clickable" title="Click to view details" onclick="openDetail('+t.id+')">'+t.title+'</span>'+
+      '<select class="status-sel" onchange="chStatus('+t.id+',this.value)">'+
+        ['To do','In progress','Done','Blocked'].map(function(s){return'<option'+(t.status===s?' selected':'')+'>'+s+'</option>';}).join('')+
+      '</select>'+
+      '<span class="pri '+pc+'"><span class="pri-dot"></span>'+t.priority+'</span>'+
+      '<span class="timeline-cell'+(ov?' over':'')+'">'+
+        '<div class="tl-times">'+
+          '<span class="tl-from">'+(ov?'⚠ ':'')+fromStr+'</span>'+
+          '<span class="tl-arrow"> → </span>'+
+          '<span class="tl-to">'+toStr+'</span>'+
+        '</div>'+
+        '<div class="tl-date">'+dateStr+'</div>'+
+        '<div class="tl-dur">'+durStr+'</div>'+
+      '</span>'+
+      '<span class="comp-cell'+(t.completedAt?' has-val':'')+'">'+(t.completedAt?'✓ '+fmtDT(t.completedAt):'—')+'</span>'+
+      '<button class="clone-btn" onclick="cloneNextDay('+t.id+')" title="Clone for tomorrow">📋</button>'+
+      '<button class="del" onclick="delTask('+t.id+')">✕</button>'+
+    '</div>';
+  }).join('');
+  renderStats();
+}
+
+function toggleDone(id){
+  var t=tasks.find(function(x){return x.id===id;});
+  if(!t)return;
+  t.done=!t.done;
+  t.status=t.done?'Done':'To do';
+  t.completedAt=t.done?new Date().toISOString():null;
+  save();render();
+  if(t.done){
+    boom();
+    var row=document.getElementById('tr'+id);
+    if(row){row.classList.add('flash-green');setTimeout(function(){row&&row.classList.remove('flash-green');},700);}
+  }
+}
+
+function chStatus(id,val){
+  var t=tasks.find(function(x){return x.id===id;});
+  if(!t)return;
+  var was=t.done;
+  t.status=val;t.done=val==='Done';
+  if(t.done&&!was){t.completedAt=new Date().toISOString();boom();}
+  else if(!t.done&&was){t.completedAt=null;}
+  save();render();
+}
+
+function delTask(id){
+  if(!confirm('Delete this task?'))return;
+  tasks=tasks.filter(function(x){return x.id!==id;});
+  save();render();
+}
+
+function cloneNextDay(id, silent){
+  var t=tasks.find(function(x){return x.id===id;});
+  if(!t)return null;
+  var newDue=null;
+  if(t.due){
+    var d=new Date(t.due);
+    d.setDate(d.getDate()+1);
+    var fmt=function(n){return String(n).padStart(2,'0');};
+    newDue=d.getFullYear()+'-'+fmt(d.getMonth()+1)+'-'+fmt(d.getDate())+'T'+fmt(d.getHours())+':'+fmt(d.getMinutes());
+  }
+  var clone={id:nextId++,title:t.title,status:'To do',priority:t.priority,due:newDue,duration:t.duration||30,done:false,completedAt:null};
+  tasks.push(clone);
+  if(!silent){
+    save();render();
+    setTimeout(function(){
+      var row=document.getElementById('tr'+clone.id);
+      if(row){row.classList.add('flash-blue');setTimeout(function(){row&&row.classList.remove('flash-blue');},700);}
+    },50);
+    showToast();
+  }
+  return clone;
+}
+
+function cloneAllForTomorrow(){
+    var visibleTasks=tasks.filter(function(t){
+        return(activeFilter==='all'||t.status===activeFilter)&&(!searchQ||t.title.toLowerCase().includes(searchQ.toLowerCase()));
+    });
+    if(visibleTasks.length===0)return;
+    if(!confirm('Clone all '+visibleTasks.length+' visible tasks for tomorrow?'))return;
+    var newClones=[];
+    visibleTasks.forEach(function(t){var c=cloneNextDay(t.id,true);if(c)newClones.push(c);});
+    save();render();
+    var rows=document.querySelectorAll('.task-row');
+    rows.forEach(function(r){r.classList.add('flash-blue');setTimeout(function(){r.classList.remove('flash-blue');},800);});
+    showToast();
+}
+
+function showToast(){
+    var toast=document.getElementById('clone-toast');
+    toast.classList.add('show');
+    setTimeout(function(){toast.classList.remove('show');},2500);
+}
+
+function addTask(){
+  var inp=document.getElementById('new-title');
+  var title=inp.value.trim();
+  if(!title){inp.focus();return;}
+  var dur=parseInt(document.getElementById('new-dur').value)||30;
+  tasks.unshift({id:nextId++,title:title,status:'To do',priority:document.getElementById('new-pri').value,due:document.getElementById('new-due').value,duration:dur,done:false,completedAt:null});
+  inp.value='';
+  save();render();
+}
+
+/* ── REPORT MODAL ── */
+function openModal(){document.getElementById('report-modal').classList.add('open');}
+function closeModal(){document.getElementById('report-modal').classList.remove('open');}
+document.getElementById('report-modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+function downloadReport(type){
+  closeModal();
+  var now=new Date();
+  var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var monthName=months[now.getMonth()]+' '+now.getFullYear();
+  var total=tasks.length;
+  var done=tasks.filter(function(t){return t.status==='Done'||t.done;}).length;
+  var inProg=tasks.filter(function(t){return t.status==='In progress';}).length;
+  var blocked=tasks.filter(function(t){return t.status==='Blocked';}).length;
+  var todo=tasks.filter(function(t){return t.status==='To do'&&!t.done;}).length;
+  var pct=total>0?Math.round(done/total*100):0;
+  var mood=getMood(pct);
+
+  if(type==='pdf'){
+    downloadPDF(monthName,total,done,inProg,blocked,todo,pct,mood);
+  } else if(type==='csv'){
+    downloadCSV(monthName);
+  } else {
+    downloadTXT(monthName,total,done,inProg,blocked,todo,pct,mood);
+  }
+}
+
+function downloadPDF(monthName,total,done,inProg,blocked,todo,pct,mood){
+  try{
+    var doc=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    var pw=doc.internal.pageSize.getWidth();
+
+    // Header gradient bar
+    doc.setFillColor(192,57,127);
+    doc.rect(0,0,pw,28,'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(20);
+    doc.setFont('helvetica','bold');
+    doc.text('MY TASK WORKSPACE',pw/2,12,{align:'center'});
+    doc.setFontSize(11);
+    doc.setFont('helvetica','normal');
+    doc.text('Monthly Report  —  '+monthName,pw/2,20,{align:'center'});
+
+    // Mood line
+    doc.setFillColor(245,240,255);
+    doc.rect(0,28,pw,16,'F');
+    doc.setTextColor(60,20,100);
+    doc.setFontSize(13);
+    doc.setFont('helvetica','bold');
+    doc.text(mood.emoji+'  '+mood.title+'  ('+pct+'% Complete)',pw/2,38,{align:'center'});
+
+    // Stats boxes
+    var bx=14,by=52,bw=42,bh=22,gap=4;
+    var boxes=[
+      {label:'TOTAL',val:total,r:74,g:122,b:195},
+      {label:'COMPLETED',val:done,r:26,g:110,b:74},
+      {label:'IN PROGRESS',val:inProg,r:180,g:120,b:10},
+      {label:'BLOCKED',val:blocked,r:165,g:42,b:36},
+    ];
+    boxes.forEach(function(box,i){
+      var x=bx+i*(bw+gap);
+      doc.setFillColor(box.r,box.g,box.b);
+      doc.roundedRect(x,by,bw,bh,4,4,'F');
+      doc.setTextColor(255,255,255);
+      doc.setFontSize(18);doc.setFont('helvetica','bold');
+      doc.text(String(box.val),x+bw/2,by+12,{align:'center'});
+      doc.setFontSize(7);doc.setFont('helvetica','bold');
+      doc.text(box.label,x+bw/2,by+19,{align:'center'});
+    });
+
+    // Progress bar
+    var barY=82;
+    doc.setFillColor(230,225,245);
+    doc.roundedRect(14,barY,pw-28,6,3,3,'F');
+    if(pct>0){
+      doc.setFillColor(26,138,74);
+      doc.roundedRect(14,barY,(pw-28)*(pct/100),6,3,3,'F');
+    }
+    doc.setTextColor(60,40,100);
+    doc.setFontSize(9);doc.setFont('helvetica','bold');
+    doc.text('Completion: '+pct+'%',pw/2,barY+12,{align:'center'});
+
+    // Task list header
+    doc.setFillColor(60,40,100);
+    doc.rect(14,98,pw-28,8,'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(8);doc.setFont('helvetica','bold');
+    doc.text('TASK',16,103.5);
+    doc.text('STATUS',100,103.5);
+    doc.text('PRIORITY',132,103.5);
+    doc.text('TIMELINE',160,103.5);
+
+    // Task rows
+    var rowY=110;
+    doc.setFontSize(8);
+    tasks.forEach(function(t,i){
+      if(rowY>270){doc.addPage();rowY=20;}
+      var bg=i%2===0?[252,249,255]:[244,238,255];
+      doc.setFillColor(bg[0],bg[1],bg[2]);
+      doc.rect(14,rowY-5,pw-28,8,'F');
+      var nameStr=t.title.length>38?t.title.slice(0,36)+'…':t.title;
+      if(t.done){
+        doc.setTextColor(130,120,160);doc.setFont('helvetica','normal');
+      } else {
+        doc.setTextColor(20,16,40);doc.setFont('helvetica','bold');
+      }
+      doc.text(nameStr,16,rowY);
+      doc.setFont('helvetica','normal');
+      var sc=t.status==='Done'?[13,110,58]:t.status==='In progress'?[180,120,10]:t.status==='Blocked'?[165,42,36]:[60,40,100];
+      doc.setTextColor(sc[0],sc[1],sc[2]);
+      doc.text(t.status,100,rowY);
+      var pc=t.priority==='High'?[165,42,36]:t.priority==='Medium'?[180,120,10]:[13,110,58];
+      doc.setTextColor(pc[0],pc[1],pc[2]);doc.setFont('helvetica','bold');
+      doc.text(t.priority,132,rowY);
+      doc.setTextColor(60,40,100);doc.setFont('helvetica','normal');
+      if(t.due){
+        var fromStr=p2(new Date(t.due).getHours())+':'+p2(new Date(t.due).getMinutes());
+        var eISO=endISO(t.due,t.duration||30);
+        var toStr=eISO?p2(new Date(eISO).getHours())+':'+p2(new Date(eISO).getMinutes()):'—';
+        doc.text(fromStr+' → '+toStr,160,rowY);
+      }
+      rowY+=9;
+    });
+
+    // Footer
+    doc.setFillColor(60,40,100);
+    doc.rect(0,doc.internal.pageSize.getHeight()-12,pw,12,'F');
+    doc.setTextColor(200,180,255);
+    doc.setFontSize(7);doc.setFont('helvetica','normal');
+    doc.text('Generated on '+new Date().toLocaleString()+'  |  My Task Workspace',pw/2,doc.internal.pageSize.getHeight()-5,{align:'center'});
+
+    doc.save('task-report-'+now.getFullYear()+'-'+p2(now.getMonth()+1)+'.pdf');
+  } catch(err){
+    alert('PDF generation failed: '+err.message+'\nTry the CSV or Text option instead.');
+  }
+}
+
+function downloadCSV(monthName){
+  var header='Task,Status,Priority,Start,End,Duration,Completed At\n';
+  var rows=tasks.map(function(t){
+    var eISO=endISO(t.due,t.duration||30);
+    return[
+      '"'+t.title.replace(/"/g,'""')+'"',
+      t.status,
+      t.priority,
+      t.due||'',
+      eISO||'',
+      (t.duration||30)+'min',
+      t.completedAt||''
+    ].join(',');
+  }).join('\n');
+  var blob=new Blob([header+rows],{type:'text/csv'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='task-report-'+new Date().getFullYear()+'-'+p2(new Date().getMonth()+1)+'.csv';
+  a.click();
+}
+
+function downloadTXT(monthName,total,done,inProg,blocked,todo,pct,mood){
+  var line='═'.repeat(50);
+  var mood2=getMood(pct);
+  var now=new Date();
+  var text=[
+    line,
+    '  MY TASK WORKSPACE — MONTHLY REPORT',
+    '  '+monthName,
+    line,
+    '',
+    '  Mood: '+mood2.emoji+'  '+mood2.title,
+    '  Completion: '+pct+'%',
+    '',
+    '  SUMMARY',
+    '  ─────────────────────────────────',
+    '  Total Tasks   : '+total,
+    '  Completed     : '+done,
+    '  In Progress   : '+inProg,
+    '  To Do         : '+todo,
+    '  Blocked       : '+blocked,
+    '',
+    line,
+    '  TASK LIST',
+    line,
+    '',
+  ];
+  tasks.forEach(function(t,i){
+    var eISO=endISO(t.due,t.duration||30);
+    var fromStr=t.due?fmtTime(t.due):'—';
+    var toStr=eISO?fmtTime(eISO):'—';
+    var check=t.done?'[✓]':'[ ]';
+    text.push('  '+check+' '+(i+1)+'. '+t.title);
+    text.push('       Status: '+t.status+'  |  Priority: '+t.priority+'  |  Time: '+fromStr+' → '+toStr);
+    if(t.completedAt)text.push('       Completed: '+new Date(t.completedAt).toLocaleString());
+    text.push('');
+  });
+  text.push(line);
+  text.push('  Generated: '+now.toLocaleString());
+  text.push(line);
+  var blob=new Blob([text.join('\n')],{type:'text/plain'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='task-report-'+now.getFullYear()+'-'+p2(now.getMonth()+1)+'.txt';
+  a.click();
+}
+
+/* ── TASK DETAIL MODAL ── */
+var detailTaskId = null;
+
+function getTaskIcon(t){
+  if(t.done) return '✅';
+  if(t.status==='In progress') return '⚡';
+  if(t.status==='Blocked') return '🚫';
+  if(t.priority==='High') return '🔴';
+  if(t.priority==='Medium') return '🟡';
+  return '🟢';
+}
+
+function openDetail(id){
+  var t = tasks.find(function(x){return x.id===id;});
+  if(!t) return;
+  detailTaskId = id;
+
+  // Task name
+  document.getElementById('detail-task-name').textContent = t.title;
+  document.getElementById('detail-task-name-input').value = t.title;
+  document.getElementById('detail-task-name').style.display = '';
+  document.getElementById('detail-task-name-input').style.display = 'none';
+
+  // Icon
+  document.getElementById('detail-icon').textContent = getTaskIcon(t);
+
+  // Meta badges
+  var statusColor = t.status==='Done'?'badge-green':t.status==='In progress'?'badge-amber':t.status==='Blocked'?'badge-red':'badge-blue';
+  var priColor = t.priority==='High'?'badge-red':t.priority==='Medium'?'badge-amber':'badge-green';
+  document.getElementById('detail-meta').innerHTML =
+    '<span class="detail-badge '+statusColor+'">'+t.status+'</span>'+
+    '<span class="detail-badge '+priColor+'">'+t.priority+' Priority</span>'+
+    (t.done?'<span class="detail-badge badge-green">✓ Completed</span>':'');
+
+  // Timeline info grid
+  var fromStr = t.due ? fmtTime(t.due) : '—';
+  var eISO = endISO(t.due, t.duration||30);
+  var toStr = eISO ? fmtTime(eISO) : '—';
+  var dateStr = t.due ? (function(){var d=new Date(t.due);var mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return p2(d.getDate())+' '+mo[d.getMonth()]+' '+d.getFullYear();})() : '—';
+  var durStr = fmtDur(t.duration||30) || '—';
+  var compStr = t.completedAt ? (function(){var d=new Date(t.completedAt);return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' '+p2(d.getHours())+':'+p2(d.getMinutes());}()) : '—';
+  document.getElementById('detail-info-grid').innerHTML =
+    '<div class="detail-info-item"><div class="detail-info-key">Start Time</div><div class="detail-info-val">'+fromStr+'</div></div>'+
+    '<div class="detail-info-item"><div class="detail-info-key">End Time</div><div class="detail-info-val">'+toStr+'</div></div>'+
+    '<div class="detail-info-item"><div class="detail-info-key">Date</div><div class="detail-info-val">'+dateStr+'</div></div>'+
+    '<div class="detail-info-item"><div class="detail-info-key">Duration</div><div class="detail-info-val">'+durStr+'</div></div>'+
+    '<div class="detail-info-item"><div class="detail-info-key">Completed At</div><div class="detail-info-val" style="font-size:11px">'+compStr+'</div></div>'+
+    '<div class="detail-info-item"><div class="detail-info-key">Task ID</div><div class="detail-info-val">#'+t.id+'</div></div>';
+
+  // Notes
+  document.getElementById('detail-notes').value = t.notes || '';
+
+  // Subtasks
+  renderSubtasks(t);
+
+  document.getElementById('detail-overlay').classList.add('open');
+  setTimeout(function(){document.getElementById('detail-notes').focus();},350);
+}
+
+function renderSubtasks(t){
+  var list = document.getElementById('subtask-list');
+  if(!t.subtasks || !t.subtasks.length){list.innerHTML='<div style="font-size:12px;font-weight:700;color:#b0a7c7;padding:4px 2px">No subtasks yet — add one below!</div>';return;}
+  list.innerHTML = t.subtasks.map(function(s,i){
+    return '<div class="subtask-item" id="sub'+i+'">'+
+      '<div class="subtask-cb'+(s.done?' done':'')+'" onclick="toggleSubtask('+i+')">'+(s.done?'✓':'')+'</div>'+
+      '<input class="subtask-text'+(s.done?' done-text':'')+'" value="'+s.text.replace(/"/g,'&quot;')+'" onchange="updateSubtaskText('+i+',this.value)" onblur="saveDetail(true)"/>'+
+      '<button class="subtask-del" onclick="delSubtask('+i+')">✕</button>'+
+    '</div>';
+  }).join('');
+}
+
+function toggleSubtask(i){
+  var t=tasks.find(function(x){return x.id===detailTaskId;});
+  if(!t||!t.subtasks||!t.subtasks[i])return;
+  t.subtasks[i].done=!t.subtasks[i].done;
+  save();renderSubtasks(t);
+}
+
+function updateSubtaskText(i,val){
+  var t=tasks.find(function(x){return x.id===detailTaskId;});
+  if(!t||!t.subtasks||!t.subtasks[i])return;
+  t.subtasks[i].text=val;
+}
+
+function delSubtask(i){
+  var t=tasks.find(function(x){return x.id===detailTaskId;});
+  if(!t||!t.subtasks)return;
+  t.subtasks.splice(i,1);
+  save();renderSubtasks(t);
+}
+
+function addSubtask(){
+  var inp=document.getElementById('subtask-input');
+  var val=inp.value.trim();
+  if(!val)return;
+  var t=tasks.find(function(x){return x.id===detailTaskId;});
+  if(!t)return;
+  if(!t.subtasks)t.subtasks=[];
+  t.subtasks.push({text:val,done:false});
+  inp.value='';
+  save();renderSubtasks(t);
+}
+
+function editDetailName(){
+  document.getElementById('detail-task-name').style.display='none';
+  var inp=document.getElementById('detail-task-name-input');
+  inp.style.display='';
+  inp.focus();inp.select();
+}
+
+function saveDetailName(){
+  var inp=document.getElementById('detail-task-name-input');
+  var val=inp.value.trim();
+  if(val){
+    document.getElementById('detail-task-name').textContent=val;
+    var t=tasks.find(function(x){return x.id===detailTaskId;});
+    if(t){t.title=val;save();render();}
+  }
+  document.getElementById('detail-task-name').style.display='';
+  inp.style.display='none';
+}
+
+function saveDetail(silent){
+  var t=tasks.find(function(x){return x.id===detailTaskId;});
+  if(!t)return;
+  t.notes=document.getElementById('detail-notes').value;
+  var nameVal=document.getElementById('detail-task-name').textContent.trim();
+  if(nameVal)t.title=nameVal;
+  save();render();
+  if(!silent){
+    closeDetail();
+  }
+}
+
+function closeDetail(){
+  saveDetail(true);
+  document.getElementById('detail-overlay').classList.remove('open');
+  detailTaskId=null;
+}
+
+function handleDetailOverlayClick(e){
+  if(e.target===document.getElementById('detail-overlay'))closeDetail();
+}
+
+/* ── CONFETTI ── */
+var cnv=document.getElementById('confetti-canvas');
+var cx=cnv.getContext('2d');
+var parts=[];
+var raf=null;
+var COLS=['#4a90e2','#9b6fd6','#e05080','#2ab56a','#d4900a','#f0e040','#ff6bbd','#4fd6e8'];
+
+function boom(){
+  cnv.width=window.innerWidth;cnv.height=window.innerHeight;
+  var cx2=window.innerWidth/2,cy2=window.innerHeight*0.4;
+  for(var i=0;i<320;i++){
+    var ang=Math.random()*Math.PI*2;
+    var spd=Math.random()*12+4;
+    parts.push({x:cx2+(Math.random()-0.5)*80,y:cy2+(Math.random()-0.5)*80,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-6,size:Math.random()*12+5,color:COLS[Math.floor(Math.random()*COLS.length)],rot:Math.random()*360,rs:(Math.random()-0.5)*12,op:1,shape:Math.random()>0.4?'rect':'circle',g:0.08+Math.random()*0.08});
+  }
+  if(raf)cancelAnimationFrame(raf);
+  tickConf();
+}
+
+function tickConf(){
+  cx.clearRect(0,0,cnv.width,cnv.height);
+  var live=false;
+  parts.forEach(function(p){
+    p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.rot+=p.rs;p.op-=0.005;
+    if(p.op<=0)return;
+    live=true;
+    cx.save();cx.globalAlpha=Math.max(0,p.op);
+    cx.translate(p.x,p.y);cx.rotate(p.rot*Math.PI/180);
+    cx.fillStyle=p.color;cx.shadowBlur=12;cx.shadowColor=p.color;
+    if(p.shape==='rect'){cx.fillRect(-p.size/2,-p.size/3,p.size,p.size/1.8);}
+    else{cx.beginPath();cx.arc(0,0,p.size/2,0,Math.PI*2);cx.fill();}
+    cx.restore();
+  });
+  if(live){raf=requestAnimationFrame(tickConf);}
+  else{parts=[];cx.clearRect(0,0,cnv.width,cnv.height);}
+}
+
+function tick2(){
+  var n=new Date();
+  var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('clock').textContent=
+    days[n.getDay()]+' '+p2(n.getDate())+' '+months[n.getMonth()]+' '+n.getFullYear()+
+    '  '+p2(n.getHours())+':'+p2(n.getMinutes())+':'+p2(n.getSeconds());
+}
+
+function startVoiceInput(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert('Voice recognition is not supported in this browser.');return;}
+  var r=new SR();r.lang='en-US';r.start();
+  r.onresult=function(e){document.getElementById('new-title').value=e.results[0][0].transcript;};
+  r.onerror=function(){alert('Voice input failed. Please try again.');};
+}
+
+document.getElementById('new-title').addEventListener('keydown',function(e){if(e.key==='Enter')addTask();});
+document.getElementById('search').addEventListener('input',function(){searchQ=this.value;render();});
+document.querySelectorAll('.pill').forEach(function(p){
+  p.addEventListener('click',function(){
+    document.querySelectorAll('.pill').forEach(function(x){x.classList.remove('active');});
+    p.classList.add('active');activeFilter=p.dataset.f;render();
+  });
+});
+window.addEventListener('resize',function(){cnv.width=window.innerWidth;cnv.height=window.innerHeight;});
+
+var nowDt=new Date();nowDt.setMinutes(nowDt.getMinutes()-nowDt.getTimezoneOffset());
+document.getElementById('new-due').value=nowDt.toISOString().slice(0,16);
+
+load();render();tick2();setInterval(tick2,1000);
+</script>
+</body>
+</html>
